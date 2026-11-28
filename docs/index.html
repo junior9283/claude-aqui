@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Claude Aqui</title>
-<meta name="description" content="Abra o Claude Code em qualquer pasta com o botão direito, em todos os gerenciadores de arquivos do Linux.">
+<meta name="description" content="Abra o Claude Code em qualquer pasta com o botão direito, no Windows e em todos os gerenciadores de arquivos do Linux.">
 <style>
 :root{--bg:#fff;--fg:#1c1b1a;--mut:#6b655f;--ac:#c4602f;--card:#f6f1ec}
 @media(prefers-color-scheme:dark){:root{--bg:#171513;--fg:#f1ece6;--mut:#a39a91;--card:#221f1c}}
@@ -18,9 +18,11 @@ ul{padding-left:1.2em}li{margin:.3em 0}
 <a class="btn" href="https://github.com/junior9283/claude-aqui/releases/latest">Baixar</a>
 <a class="btn s" href="https://github.com/junior9283/claude-aqui">Código no GitHub</a>
 <h2>Gerenciadores de arquivos</h2>
-<ul><li>Nautilus (GNOME Files)</li><li>Dolphin (KDE)</li><li>Nemo</li><li>Caja</li><li>Thunar</li><li>PCManFM-Qt</li></ul>
+<ul><li>Explorador de Arquivos do Windows 10 e 11</li><li>Nautilus (GNOME Files)</li><li>Dolphin (KDE)</li><li>Nemo</li><li>Caja</li><li>Thunar</li><li>PCManFM-Qt</li></ul>
 <h2>Instalar</h2>
-<p>Baixe o pacote da última versão na página de <a href="https://github.com/junior9283/claude-aqui/releases/latest">releases</a>:</p>
+<p>Baixe o pacote da última versão na página de <a href="https://github.com/junior9283/claude-aqui/releases/latest">releases</a>.</p>
+<p><strong>Windows:</strong> rode <code>ClaudeAqui-*-setup.exe</code>. Não pede administrador; o item já vem ativado. No Windows 11 ele aparece em <em>Mostrar mais opções</em> (ou com Shift + botão direito).</p>
+<p><strong>Linux:</strong></p>
 <pre># Debian, Ubuntu, Mint
 sudo apt install ./claude-aqui_*_all.deb
 
@@ -31,7 +33,7 @@ sudo dnf install ./claude-aqui-*.noarch.rpm
 sudo pacman -U claude-aqui-*.pkg.tar.zst</pre>
 <p>Abra <strong>Claude Aqui</strong> no menu de aplicativos e ative os gerenciadores que você usa. Sem root: o item de menu é instalado só para o seu usuário.</p>
 <h2>Como funciona</h2>
-<ul><li>Detecta o terminal instalado (gnome-terminal, Ptyxis, Konsole, Kitty e outros) ou deixa você escolher.</li>
+<ul><li>Detecta o terminal instalado (Windows Terminal, PowerShell, Prompt de Comando; no Linux gnome-terminal, Ptyxis, Konsole, Kitty e outros) ou deixa você escolher.</li>
 <li>O caminho da pasta nunca passa por string de shell: nomes com espaços, aspas ou <code>$</code> são seguros.</li>
 <li>Ao sair do <code>claude</code> o terminal fecha; em caso de erro mostra a mensagem e espera uma tecla.</li>
 <li>O Claude Code precisa estar instalado (<a href="https://claude.com/claude-code">claude.com/claude-code</a>).</li></ul>

@@ -24,6 +24,19 @@ confere que não sobrou nenhum arquivo em `~/.local`/`~/.config`. Também chama
 uma falhar. O repositório é montado só para leitura e copiado para `/tmp/work` no contêiner.
 Leva alguns minutos por imagem (download de dependências).
 
+### Windows
+
+    .venv\Scripts\python -m pytest -q     # no Windows roda só tests/windows (o resto pede sh/POSIX)
+
+`tests/windows` também roda no Linux: o registro é um dublê em memória (`FakeRegistry` em `tests/conftest.py`).
+O único teste que toca o registro real usa uma raiz própria (`HKCU\Software\ClaudeAquiTest-*`) e a
+apaga. Teste manual de fim de etapa: `python packaging/windows/build.py 0.0.0-dev`, instalar com
+`/VERYSILENT /TASKS=addtopath`, conferir as três chaves `ClaudeAqui` em `HKCU\Software\Classes`,
+executar a linha de comando da chave `command` trocando `%V` por uma pasta hostil
+(`a;b & c %x% 'q' ^!`) e por `C:\` com um `claude.cmd` falso (`@cd > arquivo`) no PATH, e
+desinstalar com `unins000.exe /VERYSILENT`, conferindo que chaves, pasta, PATH e
+`%APPDATA%\claude-aqui` sumiram.
+
 ## Cadência
 
 | Momento | O que rodar |
@@ -33,6 +46,16 @@ Leva alguns minutos por imagem (download de dependências).
 | Fim de etapa / mudança de risco (empacotamento, segurança, remoção de arquivos) | `pytest -v` + os três `test-packages.sh` |
 
 ## Armadilhas conhecidas
+
+- **Windows, raiz de unidade:** o Explorador troca `"%V"` por `"C:\"`, e a barra escapa a aspa:
+  o lançador recebe `C:"`. `winlaunch.normalize_dir` corrige (teste `test_normalize_dir`).
+- **Windows Terminal e `;`:** no argv do `wt`, `;` separa comandos (`\;` é literal). A pasta vai por
+  `-d .` + cwd do processo; só o caminho do `claude` entra no argv, com `;` escapado.
+- **Só um `conftest.py`:** um `tests/windows/conftest.py` sombreou o `tests/conftest.py` (os testes fazem `from conftest import ...`) e a coleta do Linux quebrou. Dublês e fixtures novos vão no `tests/conftest.py`.
+- **`ConflictError.path` é `Path` no Linux:** a refatoração do `conflict_detail()` chegou a devolver `str` e quebrou `test_enable_blocks_foreign_file`; só o Explorer devolve texto (o caminho da chave do registro).
+- **Executável sem console** (`ClaudeAqui.exe`, `claude-aqui-launch.exe`): `sys.stdout`/`stderr` são
+  `None`; use `winlaunch._say`, nunca `print` direto. Erros do lançador vão para `MessageBoxW`
+  (desligado nos testes com `CLAUDE_AQUI_NO_DIALOG=1`).
 
 - **Thunar regrava o `uca.xml`** ao fechar/editar ações; nosso código só mexe na ação
   `claude-aqui-*`, preserva as demais e guarda um `.claude-aqui.bak` antes da primeira edição

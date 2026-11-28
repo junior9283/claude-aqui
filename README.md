@@ -5,7 +5,34 @@ arquivos: clique com o botão direito em uma pasta (ou no fundo de uma pasta abe
 terminal abre naquela pasta já executando o `claude`. Tem interface gráfica (GTK/libadwaita)
 e linha de comando.
 
-## Gerenciadores suportados
+## Windows
+
+Baixe o `ClaudeAqui-VERSÃO-setup.exe` em [Releases](https://github.com/junior9283/claude-aqui/releases/latest)
+e execute. Ele instala só para o usuário atual (sem administrador) e já ativa o item
+**"Abrir Claude Code aqui"** no Explorador de Arquivos: na pasta, no fundo de uma pasta aberta
+e na raiz de uma unidade.
+
+- **Windows 11:** o item aparece em **"Mostrar mais opções"** (ou com Shift + botão direito).
+  O menu novo do Windows 11 só aceita extensões COM empacotadas em MSIX e assinadas com
+  certificado de código; isso não está implementado.
+- **Interface:** "Claude Aqui" no menu Iniciar (tkinter): ativar/desativar, escolher o terminal,
+  aviso se o Claude Code não for encontrado e "Remover tudo".
+- **CLI:** `claude-aqui --status|--enable|--disable|--remove-all`, igual ao Linux (a opção
+  "Adicionar ao PATH" do instalador deixa o comando disponível no terminal).
+- **Terminais:** Windows Terminal (`wt`), PowerShell 7 (`pwsh`), Windows PowerShell e Prompt de
+  Comando (`cmd`), nessa ordem no modo automático. A pasta vai só como diretório de trabalho do
+  processo, nunca numa linha de comando (o `wt` trata `;` como separador).
+- **`claude`:** procurado no PATH e em `%USERPROFILE%\.local\bin`, `%APPDATA%\npm`, Bun, Volta e
+  WinGet (o PATH do Explorador pode ser anterior à instalação do Claude Code).
+- **Itens de menu** ficam em `HKCU\Software\Classes\{Directory,Directory\Background,Drive}\shell\ClaudeAqui`;
+  configuração em `%APPDATA%\claude-aqui`. Desinstalar (Configurações → Aplicativos) remove tudo
+  isso e a entrada do PATH.
+
+Para gerar o instalador (Python 3.9+, `pip install pyinstaller pillow` e Inno Setup 6):
+
+    python packaging/windows/build.py 1.2.0    # dist/ClaudeAqui-1.2.0-setup.exe
+
+## Gerenciadores suportados (Linux)
 
 Nautilus (GNOME Files), Dolphin, Nemo, Caja, Thunar e PCManFM-Qt (`pcmanfm-qt`; o PCManFM em GTK não é detectado).
 
