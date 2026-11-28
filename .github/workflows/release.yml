@@ -10,10 +10,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y python3-pytest python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 xvfb
+      - run: sudo apt-get update && sudo apt-get install -y python3-pytest python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-tk xvfb
       - run: xvfb-run -a python3 -m pytest -q --ignore=tests/test_packaging_rpm.py
-  build:
+  windows:
     needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python -m pip install pytest pyinstaller pillow
+      - name: Testes (tests/windows, com registro real em raiz de teste)
+        run: python -m pytest -q
+      - name: Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Instalador
+        shell: bash
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          [ "$GITHUB_REF_TYPE" = tag ] || VERSION=0.0.0-dev
+          python packaging/windows/build.py "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/*.exe }
+  build:
+    needs: [test, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +59,9 @@ jobs:
              useradd -m b && chown -R b /w && su b -c 'cd /w && makepkg -f --nodeps' &&
              chmod -R a+rwX /w"
           cp build/arch/*.pkg.tar.zst dist/
+      - name: Instalador do Windows
+        uses: actions/download-artifact@v4
+        with: { name: windows, path: dist }
       - name: Checksums
         run: cd dist && sha256sum * > SHA256SUMS
       - uses: actions/upload-artifact@v4
