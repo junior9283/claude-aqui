@@ -1,8 +1,11 @@
 import shutil
 import stat
+import sys
 from pathlib import Path
 
 import pytest
+
+from claude_aqui.winregistry import CLASSES_ROOT
 
 ROOT = Path(__file__).resolve().parent.parent
 LAUNCHER = ROOT / "bin" / "claude-aqui-launch"
@@ -60,3 +63,41 @@ def make_fake_claude(path: Path, log: Path) -> None:
 def _sem_config_do_sistema(tmp_path, monkeypatch):
     """Os testes não podem depender do /etc/xdg da máquina (semente do uca.xml do Thunar)."""
     monkeypatch.setenv("XDG_CONFIG_DIRS", str(tmp_path / "xdg-sistema-inexistente"))
+
+
+# A suíte de Linux depende de sh, links simbólicos e permissões POSIX: no Windows
+# só rodam os testes de tests/windows (que também rodam no Linux, com registro falso).
+if sys.platform == "win32":
+    collect_ignore_glob = ["test_*.py", "managers/*", "launcher/*"]
+
+
+class FakeRegistry:
+    """Mesma interface do WinRegistry, em memória; chaves sem diferença de caixa."""
+
+    def __init__(self):
+        self.keys: dict[str, dict[str, str]] = {}
+
+    def display(self, key: str) -> str:
+        return f"HKEY_CURRENT_USER\\{CLASSES_ROOT}\\{key}"
+
+    def exists(self, key: str) -> bool:
+        return key.lower() in self.keys
+
+    def get(self, key: str, name: str):
+        return self.keys.get(key.lower(), {}).get(name)
+
+    def set(self, key: str, name: str, value: str) -> None:
+        parts = key.lower().split("\\")
+        for i in range(1, len(parts)):  # como no registro, os pais passam a existir
+            self.keys.setdefault("\\".join(parts[:i]), {})
+        self.keys.setdefault(key.lower(), {})[name] = value
+
+    def delete_tree(self, key: str) -> None:
+        prefix = key.lower()
+        for k in [k for k in self.keys if k == prefix or k.startswith(prefix + "\\")]:
+            del self.keys[k]
+
+
+@pytest.fixture
+def fake_registry():
+    return FakeRegistry()

@@ -18,13 +18,7 @@ from . import service  # noqa: E402
 from .base import ConflictError, Context, Status  # noqa: E402
 
 APP_ID = "br.app.ClaudeAqui"
-AUTO_LABEL = "Automático (detectado: {})"
 THUNAR_WARNING = "Feche o Thunar antes de ativar; ele pode regravar o arquivo."
-_STATUS_SUBTITLE = {
-    Status.ENABLED: "Ativado",
-    Status.DISABLED: "Desativado",
-    Status.NOT_INSTALLED: "Não instalado",
-}
 
 
 class ManagerRowWidget(Adw.ActionRow):
@@ -39,8 +33,7 @@ class ManagerRowWidget(Adw.ActionRow):
         self.update(row)
 
     def update(self, row: service.ManagerRow) -> None:
-        text = row.message if row.status is Status.CONFLICT else _STATUS_SUBTITLE[row.status]
-        lines = [GLib.markup_escape_text(text or "Conflito")]
+        lines = [GLib.markup_escape_text(service.status_text(row))]
         if row.id == "thunar":
             lines.append(THUNAR_WARNING)
         self.set_subtitle("\n".join(lines))
@@ -70,7 +63,7 @@ class MainWindow(Adw.ApplicationWindow):
         warning.add_css_class("warning")
         warning.append(Gtk.Image.new_from_icon_name("dialog-warning-symbolic"))
         warning.append(Gtk.Label(
-            label="Claude Code não encontrado. Instale-o e reabra este app.",
+            label=service.CLAUDE_MISSING,
             wrap=True, xalign=0, hexpand=True))
         self.banner = Gtk.Revealer(child=warning)
 
@@ -115,19 +108,12 @@ class MainWindow(Adw.ApplicationWindow):
             for row in snap.managers:
                 self.manager_rows[row.id].update(row)
             self._terminals = snap.terminals
-            labels = [AUTO_LABEL.format(snap.auto_terminal or "nenhum"), *snap.terminals]
+            labels, selected, note = service.terminal_choices(snap)
             if labels != self._labels:  # trocar o modelo dentro de notify::selected trava o GTK
                 self._labels = labels
                 self.terminal_row.set_model(Gtk.StringList.new(labels))
-            if snap.configured_terminal in snap.terminals:
-                self.terminal_row.set_selected(snap.terminals.index(snap.configured_terminal) + 1)
-            else:
-                self.terminal_row.set_selected(0)
-            self.terminal_row.set_subtitle(
-                f"O terminal escolhido ({snap.configured_terminal}) foi desinstalado; "
-                "usando o automático."
-                if snap.terminal_fallback else ""
-            )
+            self.terminal_row.set_selected(selected)
+            self.terminal_row.set_subtitle(note)
         finally:
             self._refreshing = False
 
