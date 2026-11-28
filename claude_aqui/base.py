@@ -4,6 +4,7 @@ from __future__ import annotations
 import enum
 import os
 import shutil
+import sys
 import tempfile
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -11,6 +12,14 @@ from pathlib import Path
 
 MARKER = "claude-aqui-managed"
 DEFAULT_LAUNCHER = "/usr/bin/claude-aqui-launch"
+IS_WINDOWS = sys.platform == "win32"
+
+
+def _default_launcher() -> str:
+    """No Windows o lançador é o executável instalado ao lado deste programa."""
+    if IS_WINDOWS:
+        return str(Path(sys.executable).with_name("claude-aqui-launch.exe"))
+    return DEFAULT_LAUNCHER
 
 
 class Status(enum.Enum):
@@ -23,8 +32,8 @@ class Status(enum.Enum):
 class ConflictError(Exception):
     """Um arquivo que não é nosso já ocupa o lugar de um entry."""
 
-    def __init__(self, path: Path):
-        super().__init__(f"Já existe um arquivo que não é do Claude Aqui: {path}")
+    def __init__(self, path: Path | str):
+        super().__init__(f"Já existe um item que não é do Claude Aqui: {path}")
         self.path = path
 
 
@@ -56,15 +65,20 @@ def _sh_quote(value: str) -> str:
 @dataclass
 class Context:
     home: Path
-    launcher: str = os.environ.get("CLAUDE_AQUI_LAUNCHER", DEFAULT_LAUNCHER)
+    launcher: str = os.environ.get("CLAUDE_AQUI_LAUNCHER") or _default_launcher()
+    registry: object = None  # só Windows: backend do registro (None = HKCU real)
+
+    def _base_dir(self, xdg: str, linux: str, win_var: str, win: str) -> Path:
+        default = (os.environ.get(win_var) or self.home / win) if IS_WINDOWS else self.home / linux
+        return Path(os.environ.get(xdg) or default)
 
     @property
     def data_dir(self) -> Path:
-        return Path(os.environ.get("XDG_DATA_HOME") or self.home / ".local/share")
+        return self._base_dir("XDG_DATA_HOME", ".local/share", "LOCALAPPDATA", "AppData/Local")
 
     @property
     def config_dir(self) -> Path:
-        return Path(os.environ.get("XDG_CONFIG_HOME") or self.home / ".config")
+        return self._base_dir("XDG_CONFIG_HOME", ".config", "APPDATA", "AppData/Roaming")
 
     @property
     def stub_path(self) -> Path:
@@ -110,24 +124,31 @@ class FileManager(ABC):
         """Arquivos do usuário que o disable mantém de propósito (ex.: backups)."""
         return []
 
+    def conflict_detail(self) -> Path | str | None:
+        """Onde está o item alheio que impede ativar (None se não houver)."""
+        return next((e for e in self.entries() if e.exists() and not is_managed(e)), None)
+
+    def is_enabled(self) -> bool:
+        """Todos os itens existem (a ausência de conflito já foi verificada)."""
+        entries = self.entries()
+        return bool(entries) and all(e.exists() for e in entries)
+
     def status(self) -> Status:
         if not self.is_installed():
             return Status.NOT_INSTALLED
-        entries = self.entries()
-        existing = [e for e in entries if e.exists()]
-        if any(not is_managed(e) for e in existing):
+        if self.conflict_detail() is not None:
             return Status.CONFLICT
-        if existing and len(existing) == len(entries):
-            return Status.ENABLED
-        return Status.DISABLED
+        return Status.ENABLED if self.is_enabled() else Status.DISABLED
+
+    def check_conflict(self) -> None:
+        conflict = self.conflict_detail()
+        if conflict is not None:
+            raise ConflictError(conflict)
 
     def enable(self) -> None:
-        entries = self.entries()
-        for entry in entries:
-            if entry.exists() and not is_managed(entry):
-                raise ConflictError(entry)
+        self.check_conflict()
         self.ctx.ensure_stub()
-        for entry in entries:
+        for entry in self.entries():
             content, mode = self.render(entry)
             atomic_write(entry, content, mode)
 

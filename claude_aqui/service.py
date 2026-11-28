@@ -28,15 +28,38 @@ class AppSnapshot:
     claude_path: str | None
 
 
+# Textos e regras de exibição comuns às duas interfaces (GTK e tkinter).
+CLAUDE_MISSING = "Claude Code não encontrado. Instale-o e reabra este app."
+_STATUS_TEXT = {
+    Status.ENABLED: "Ativado",
+    Status.DISABLED: "Desativado",
+    Status.NOT_INSTALLED: "Não instalado",
+}
+
+
+def status_text(row: ManagerRow) -> str:
+    if row.status is Status.CONFLICT:
+        return row.message or "Conflito"
+    return _STATUS_TEXT[row.status]
+
+
+def terminal_choices(snap: AppSnapshot) -> tuple[list[str], int, str]:
+    """(rótulos do seletor, índice escolhido, aviso de fallback ou "")."""
+    labels = [f"Automático (detectado: {snap.auto_terminal or 'nenhum'})", *snap.terminals]
+    selected = (snap.terminals.index(snap.configured_terminal) + 1
+                if snap.configured_terminal in snap.terminals else 0)
+    note = (f"O terminal escolhido ({snap.configured_terminal}) foi desinstalado; "
+            "usando o automático." if snap.terminal_fallback else "")
+    return labels, selected, note
+
+
 def _row(manager: FileManager) -> ManagerRow:
     status = manager.status()
     message = None
     if status is Status.CONFLICT:
-        conflicting = next(
-            (e for e in manager.entries() if e.exists() and not is_managed(e)), None
-        )
+        conflicting = manager.conflict_detail()
         if conflicting is not None:
-            message = f"Já existe um arquivo que não é do Claude Aqui: {conflicting}"
+            message = str(ConflictError(conflicting))
     return ManagerRow(manager.id, manager.name, status, message)
 
 
@@ -125,8 +148,8 @@ class RemoveReport:
         return "\n".join(lines)
 
 
-def _failure(path, exc: OSError) -> str:
-    return f"{exc.filename or path}: {exc.strerror or exc}"
+def _failure(where, exc: OSError) -> str:
+    return f"{exc.filename or where}: {exc.strerror or exc}"
 
 
 def remove_all(ctx: Context) -> RemoveReport:
@@ -139,7 +162,7 @@ def remove_all(ctx: Context) -> RemoveReport:
         except ConflictError as exc:
             report.failed.append(f"{exc.path}: arquivo inválido, não foi alterado")
         except OSError as exc:
-            report.failed.append(_failure(manager.entries()[0], exc))
+            report.failed.append(_failure(manager.name, exc))
     app_config = ctx.config_dir / "claude-aqui"
     # O stub só sai se tiver a nossa marca; o arquivo de config não tem marca,
     # mas o caminho é exclusivamente nosso.

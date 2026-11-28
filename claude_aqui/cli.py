@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import service
-from .base import ConflictError, Context, Status
+from .base import IS_WINDOWS, ConflictError, Context, Status
 
 _STATUS_TEXT = {
     Status.NOT_INSTALLED: "não instalado",
@@ -64,7 +64,10 @@ def _toggle(ctx: Context, target: str, enabled: bool) -> int:
 
 def _gui() -> int:
     try:
-        from .gui import run
+        if IS_WINDOWS:
+            from .gui_tk import run
+        else:
+            from .gui import run
     except (ImportError, ValueError):  # ValueError: typelib do GTK/Adw ausente
         print("A interface gráfica não está disponível; use --status, --enable ou --disable.",
               file=sys.stderr)

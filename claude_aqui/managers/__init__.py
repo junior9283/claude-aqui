@@ -1,15 +1,16 @@
 """Registro dos gerenciadores de arquivos suportados."""
 from __future__ import annotations
 
-from ..base import Context, FileManager
+from ..base import IS_WINDOWS, Context, FileManager
 from .caja import CajaManager
 from .dolphin import DolphinManager
+from .explorer import ExplorerManager
 from .nautilus import NautilusManager
 from .nemo import NemoManager
 from .pcmanfm import PcmanfmManager
 from .thunar import ThunarManager
 
-_CLASSES = (
+_CLASSES = (ExplorerManager,) if IS_WINDOWS else (
     NautilusManager,
     DolphinManager,
     NemoManager,
